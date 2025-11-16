@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Downloads Store — Clinton Oduor</title>
+<style>
+:root{
+  --maxw:1000px; --accent:#2b6cb0; --bg:#f7fafc; --card:#ffffff;
+  --radius:12px; --shadow:0 8px 30px rgba(2,6,23,0.08);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);display:flex;justify-content:center;padding:20px;min-height:100vh}
+.app{width:100%;max-width:var(--maxw)}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+h1{font-size:20px;margin:0}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.product-btn{background:linear-gradient(180deg,#fff,#eef6ff);border:1px solid #e6eef8;border-radius:12px;padding:16px;cursor:pointer;text-align:center}
+.product-btn strong{display:block;font-size:16px}
+.product-btn small{color:#475569}
+.items{display:grid;gap:10px;margin-top:12px}
+.item-row{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;background:#fff;border:1px solid #eef4fb}
+.item-info{display:flex;align-items:center;gap:12px;min-width:0}
+.item-icon{width:40px;height:40px;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#f8fafc}
+.item-icon img{width:28px;height:28px;display:block}
+.item-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-meta{font-size:12px;color:#6b7280}
+.item-price{font-weight:700}
+.buy-btn{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+.back-btn{padding:8px 12px;border-radius:8px;background:#fff;border:1px solid #e2e8f0;cursor:pointer}
+
+/* overlays */
+.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.45);z-index:200;padding:16px}
+.overlay.show{display:flex}
+.modal{width:100%;max-width:520px;background:var(--card);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+.modal h3{margin:0 0 10px 0}
+.copy-btn{padding:8px 12px;border-radius:8px;border:1px solid #d0e1f2;background:#fff;cursor:pointer}
+input,textarea,select{width:100%;padding:10px;border-radius:8px;border:1px solid #e6eef8;margin-top:8px;font-size:14px}
+.muted{color:#64748b;font-size:13px}
+
+/* help */
+#helpBtn{position:fixed;right:18px;bottom:18px;width:62px;height:62px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--shadow);z-index:300}
+#helpPopup{position:fixed;right:18px;bottom:92px;width:240px;background:#fff;border-radius:12px;padding:12px;box-shadow:var(--shadow);display:none;z-index:300}
+#helpPopup.show{display:block}
+.icon-btn{width:48px;height:48px;border-radius:10px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;cursor:pointer}
+
+/* toast */
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:120px;background:#111;color:#fff;padding:10px 14px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .18s;z-index:400}
+.toast.show{opacity:0.95;pointer-events:auto}
+
+footer{margin-top:12px;text-align:center;color:#64748b;font-size:13px}
+@media (max-width:560px){ .item-name{max-width:140px} #helpPopup{right:12px;left:12px} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>X-HUB Store</h1>
+    <button id="homeBtn" class="back-btn" style="display:none">← Home</button>
+  </header>
+
+  <main class="card" id="mainCard">
+    <!-- Homepage -->
+    <section id="homeView">
+      <h2>Products</h2>
+      <div class="grid" id="productsGrid"></div>
+    </section>
+
+    <!-- Product view -->
+    <section id="productView" style="display:none">
+      <h2 id="productTitle"></h2>
+      <div class="items" id="itemsList"></div>
+    </section>
+  </main>
+
+  <footer>&copy; <span id="year"></span> X-HUB Stores• Xavi</footer>
+</div>
+
+<!-- HELP floating -->
+<div id="helpBtn" title="Help">
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="#fff" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm1.07-7.75l-.9.92C12.45 11.9 12 12.5 12 14h2v-.5c0-.55.23-1.05.59-1.41l1.24-1.26A2.48 2.48 0 0015 9.5C15 8.12 13.88 7 12.5 7S10 8.12 10 9.5H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/></svg>
+</div>
+
+<div id="helpPopup" role="dialog" aria-hidden="true">
+  <div style="display:flex;gap:12px;margin-bottom:8px">
+    <div id="helpWhatsApp" class="icon-btn" title="WhatsApp">
+      <svg width="22" height="22" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><path fill="#25D366" d="M16 3C9.383 3 4 8.383 4 15c0 2.647.84 5.097 2.273 7.106L4 29l7.223-2.222A11.89 11.89 0 0016 27c6.617 0 12-5.383 12-12S22.617 3 16 3z"/><path fill="#fff" d="M22.053 18.64c-.373-.187-2.2-1.093-2.54-1.213-.333-.12-.573-.187-.813.187-.24.373-.933 1.213-1.147 1.453-.213.24-.427.267-.8.093-.373-.187-1.573-.587-2.993-1.867-1.107-.987-1.853-2.2-2.067-2.573-.213-.373-.027-.587.16-.773.16-.16.373-.427.56-.64.187-.213.24-.373.373-.64.12-.267.067-.48-.027-.667-.093-.187-.813-1.96-1.107-2.653-.293-.693-.587-.6-.813-.6-.213-.013-.453-.013-.693-.013-.24 0-.64.093-.973.467-.333.373-1.28 1.253-1.28 3.053s1.307 3.547 1.493 3.787c.187.24 2.56 3.907 6.227 5.467.87.373 1.547.587 2.08.773.873.28 1.667.24 2.293.147.707-.107 2.2-.907 2.507-1.787.307-.88.307-1.64.213-1.787-.093-.147-.347-.24-.72-.427"/></svg>
+    </div>
+    <div id="helpEmail" class="icon-btn" title="Email">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="#111"><path d="M12 12.713L1.2 5.25h21.6L12 12.713zM2.4 7.2v10.8h19.2V7.2L12 15.287 2.4 7.2z"/></svg>
+    </div>
+  </div>
+  <div class="muted">Send me your suggestion</div>
+</div>
+
+<!-- PAYMENT OVERLAY -->
+<div id="paymentOverlay" class="overlay" aria-hidden="true">
+  <div class="modal" role="dialog">
+    <h3>Payment Instructions</h3>
+    <p class="muted">Send payment to:</p>
+    <p><strong>Name:</strong> Clinton Oduor</p>
+    <p><strong>Number:</strong> <span id="payNumber">0743810633</span></p>
+    <div style="display:flex;justify-content:flex-end;margin-top:8px">
+      <button id="copyNumberBtn" class="copy-btn">Copy number</button>
+    </div>
+
+    <div style="margin-top:12px">
+      <p class="muted"><strong>Selected item:</strong></p>
+      <p id="selectedItemLabel" style="font-weight:600;margin:4px 0 0 0"></p>
+      <p class="muted" style="margin-top:6px"><strong>Price:</strong> <span id="selectedItemPrice"></span></p>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px">
+      <button id="closePayment" class="back-btn">Close</button>
+      <button id="getLinkBtn" class="buy-btn">Get Download Link</button>
+    </div>
+  </div>
+</div>
+
+<!-- LINK OVERLAY -->
+<div id="linkOverlay" class="overlay" aria-hidden="true">
+  <div class="modal" role="dialog">
+    <h3>Request Download Link</h3>
+
+    <label>Item name</label>
+    <input id="formItemName" readonly />
+
+    <label style="margin-top:8px">Price</label>
+    <input id="formItemPrice" readonly />
+
+    <label style="margin-top:8px">Transaction code</label>
+    <input id="formTxn" placeholder="Enter transaction code" />
+
+    <label style="margin-top:8px">Your message</label>
+    <textarea id="formMessage" rows="4" placeholder="Write a short message..."></textarea>
+
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px">
+      <button id="closeLink" class="back-btn">Cancel</button>
+      <button id="submitLink" class="buy-btn">Send to WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<!-- ANDROID SPY SUBMENU -->
+<div id="hiddenOverlay" class="overlay" aria-hidden="true">
+  <div class="modal" role="dialog">
+    <h3>Android Spy Tools</h3>
+    <p class="muted">Tap a tool to proceed to payment</p>
+    <div style="display:grid;gap:8px;margin-top:8px">
+      <button class="buy-btn small" data-hidden="SmsEye">SmsEye — 250 Ksh</button>
+      <button class="buy-btn small" data-hidden="ContactEye">ContactEye — 250 Ksh</button>
+      <button class="buy-btn small" data-hidden="LocationEye">LocationEye — 250 Ksh</button>
+      <button class="buy-btn small" data-hidden="GalleryEye">GalleryEye — 250 Ksh</button>
+      <hr/>
+      <button class="back-btn" id="closeHidden">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- TIKTOK ENGAGEMENTS SUBMENU -->
+<div id="tiktokOverlay" class="overlay" aria-hidden="true">
+  <div class="modal" role="dialog">
+    <h3>Free TikTok Engagements</h3>
+    <p class="muted">Select engagement type — 250 Ksh each</p>
+    <div style="display:grid;gap:8px;margin-top:8px">
+      <button class="buy-btn small" data-eng="Likes">Likes</button>
+      <button class="buy-btn small" data-eng="Comments">Comments</button>
+      <button class="buy-btn small" data-eng="Shares">Shares</button>
+      <button class="buy-btn small" data-eng="Favourites">Favourites</button>
+      <button class="buy-btn small" data-eng="Followers">Followers</button>
+      <hr/>
+      <button class="back-btn" id="closeTiktok">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* CONFIG */
+const SEND_MONEY_NUMBER = "0743810633";
+const OWNER_WHATSAPP_INT = "254799828644"; // for wa.me
+const OWNER_EMAIL = "xaviclin54@gmail.com";
+
+/* Helper to get simple-icons via jsDelivr (some slugs may not exist; fallback handled) */
+function iconUrl(slug){
+  if(!slug) return null;
+  return `https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/${slug}.svg`;
+}
+
+/* PRODUCTS exactly as you provided (no extras) */
+const PRODUCTS = [
+  {
+    title: "Premium Apk",
+    priceEach: 60,
+    items: [
+      { name: "YouTube Premium", price:60, icon: iconUrl('youtube') },
+      { name: "Spotify Premium", price:60, icon: iconUrl('spotify') },
+      { name: "CapCut Premium", price:60, icon: null }, // capcut may not be in simple-icons
+      { name: "Netflix Premium Account and Apk", price:60, icon: iconUrl('netflix') },
+      { name: "Telegram Premium", price:60, icon: iconUrl('telegram') },
+      { name: "TikTok Live apk", price:60, icon: iconUrl('tiktok') },
+      { name: "Inshot Premium", price:60, icon: null },
+      { name: "Remini Premium", price:60, icon: null },
+      { name: "YouTube Music Premium", price:60, icon: iconUrl('youtubemusic') },
+      { name: "YouCine Premium", price:60, icon: null }
+    ]
+  },
+  {
+    title: "Ai Premium Tools",
+    priceEach: 50,
+    items: [
+      { name: "Video Generator Tools", price:50, icon: null },
+      { name: "Image Generator Tools", price:50, icon: null }
+    ]
+  },
+  {
+    title: "Android Repair Tools",
+    priceEach: 200,
+    items: [
+      { name: "Software Repair Tutorials and tools", price:200, icon: null },
+      { name: "Hardware Repair Tutorials and Tools", price:200, icon: null }
+    ]
+  },
+  {
+    title: "New Second Number Method",
+    priceEach: 200,
+    items: [
+      { name: "WhatsApp any Country Number", price:200, icon: iconUrl('whatsapp') },
+      { name: "TikTok any Country Verification Numbers", price:200, icon: iconUrl('tiktok') },
+      { name: "RealSecond Number", price:200, icon: null }
+    ]
+  },
+  {
+    title: "Gaming",
+    priceEach: 50,
+    items: [
+      { name: "Pubg Gaming tricks and game", price:50, icon: null },
+      { name: "Free Fire game and tricks", price:50, icon: null },
+      { name: "PC game on android with Emulator", price:50, icon: null },
+      { name: "PSs Games on Android and Emulator", price:50, icon: null }
+    ]
+  },
+  {
+    title: "Hidden Tricks",
+    priceEach: 250,
+    items: [
+      { name: "All Social Media Spy", price:250, icon: null },
+      { name: "All Social media Verification Badge", price:250, icon: null },
+      { name: "Android Spy (tap to expand sub-tools)", price:250, icon: null, special: "android_spy" },
+      { name: "Free WhatsApp tricks", price:250, icon: iconUrl('whatsapp') },
+      { name: "Free TikTok Engagements (tap to choose)", price:250, icon: iconUrl('tiktok'), special: "tiktok_eng" },
+      { name: "Facebook All Tricks", price:250, icon: iconUrl('facebook') }
+    ]
+  }
+];
+
+/* DOM refs */
+const productsGrid = document.getElementById('productsGrid');
+const itemsList = document.getElementById('itemsList');
+const homeView = document.getElementById('homeView');
+const productView = document.getElementById('productView');
+const productTitle = document.getElementById('productTitle');
+const homeBtn = document.getElementById('homeBtn');
+
+const paymentOverlay = document.getElementById('paymentOverlay');
+const payNumberEl = document.getElementById('payNumber');
+const copyNumberBtn = document.getElementById('copyNumberBtn');
+const selectedItemLabel = document.getElementById('selectedItemLabel');
+const selectedItemPriceEl = document.getElementById('selectedItemPrice');
+const getLinkBtn = document.getElementById('getLinkBtn');
+const closePayment = document.getElementById('closePayment');
+
+const linkOverlay = document.getElementById('linkOverlay');
+const formItemName = document.getElementById('formItemName');
+const formItemPrice = document.getElementById('formItemPrice');
+const formTxn = document.getElementById('formTxn');
+const formMessage = document.getElementById('formMessage');
+const submitLink = document.getElementById('submitLink');
+const closeLink = document.getElementById('closeLink');
+
+const helpBtn = document.getElementById('helpBtn');
+const helpPopup = document.getElementById('helpPopup');
+const helpWhatsApp = document.getElementById('helpWhatsApp');
+const helpEmail = document.getElementById('helpEmail');
+
+const hiddenOverlay = document.getElementById('hiddenOverlay');
+const tiktokOverlay = document.getElementById('tiktokOverlay');
+
+const toastEl = document.getElementById('toast');
+
+/* Helpers */
+function showToast(text, ms=1400){
+  toastEl.textContent = text;
+  toastEl.classList.add('show');
+  clearTimeout(toastEl._t);
+  toastEl._t = setTimeout(()=> toastEl.classList.remove('show'), ms);
+}
+function safeOpen(url){
+  const w = window.open(url, '_blank');
+  if(!w) showToast('Popup blocked — allow pop-ups', 2200);
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[m])); }
+
+/* Build homepage using only your items */
+function buildProducts(){
+  productsGrid.innerHTML = '';
+  PRODUCTS.forEach((p, idx) => {
+    const card = document.createElement('div');
+    card.className = 'product-btn';
+    card.tabIndex = 0;
+    card.innerHTML = `<strong>${esc(p.title)}</strong><small>${p.items.length} items</small>`;
+    card.addEventListener('click', ()=> openProduct(idx));
+    card.addEventListener('keydown', e => { if(e.key === 'Enter') openProduct(idx); });
+    productsGrid.appendChild(card);
+  });
+}
+
+/* Open single-file product view (no overlap) */
+function openProduct(idx){
+  const product = PRODUCTS[idx];
+  homeView.style.display = 'none';
+  productView.style.display = 'block';
+  homeBtn.style.display = '';
+  productTitle.textContent = product.title;
+  itemsList.innerHTML = '';
+
+  // Use exactly the items provided (do not invent extras)
+  const items = product.items.slice(0); // copy
+
+  items.forEach(it => {
+    const row = document.createElement('div');
+    row.className = 'item-row';
+
+    const info = document.createElement('div');
+    info.className = 'item-info';
+
+    const iconBox = document.createElement('div');
+    iconBox.className = 'item-icon';
+
+    if(it.icon){
+      const img = document.createElement('img');
+      img.src = it.icon;
+      img.alt = it.name;
+      img.onerror = ()=> { img.style.display='none'; iconBox.textContent='▦'; iconBox.style.color='#6b7280'; };
+      iconBox.appendChild(img);
+    } else {
+      iconBox.textContent = '▦';
+      iconBox.style.color = '#6b7280';
+      iconBox.style.fontSize = '14px';
+    }
+
+    const text = document.createElement('div');
+    text.style.minWidth = '0';
+    text.innerHTML = `<div class="item-name">${esc(it.name)}</div><div class="item-meta">Digital / Guide</div>`;
+
+    info.appendChild(iconBox);
+    info.appendChild(text);
+
+    const right = document.createElement('div');
+    right.style.display = 'flex';
+    right.style.alignItems = 'center';
+    right.style.gap = '10px';
+
+    const priceLabel = document.createElement('div');
+    priceLabel.className = 'item-price';
+    priceLabel.textContent = (it.price ? it.price + ' Ksh' : (product.priceEach ? product.priceEach + ' Ksh' : ''));
+
+    const buyBtn = document.createElement('button');
+    buyBtn.className = 'buy-btn';
+    buyBtn.textContent = 'Buy';
+
+    // Special behaviors for Android Spy and TikTok Engagements
+    if(it.special === 'android_spy'){
+      buyBtn.addEventListener('click', ()=> {
+        hiddenOverlay.classList.add('show');
+        hiddenOverlay.setAttribute('aria-hidden','false');
+      });
+    } else if(it.special === 'tiktok_eng'){
+      buyBtn.addEventListener('click', ()=> {
+        tiktokOverlay.classList.add('show');
+        tiktokOverlay.setAttribute('aria-hidden','false');
+      });
+    } else {
+      buyBtn.addEventListener('click', ()=> openPayment(it.name, it.price || product.priceEach));
+    }
+
+    right.appendChild(priceLabel);
+    right.appendChild(buyBtn);
+
+    row.appendChild(info);
+    row.appendChild(right);
+    itemsList.appendChild(row);
+  });
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* Payment overlay logic */
+function openPayment(itemName, price){
+  selectedItemLabel.textContent = itemName;
+  selectedItemPriceEl.textContent = price ? price + ' Ksh' : '—';
+  payNumberEl.textContent = SEND_MONEY_NUMBER;
+  formItemName.value = itemName;
+  formItemPrice.value = price ? price + ' Ksh' : '';
+  paymentOverlay.classList.add('show');
+  paymentOverlay.setAttribute('aria-hidden','false');
+}
+
+/* Clipboard copy with fallback */
+async function copyToClipboard(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    try { await navigator.clipboard.writeText(text); return true; } catch(e){}
+  }
+  const ta = document.createElement('textarea'); ta.value = text; ta.style.position='fixed'; ta.style.left='-9999px';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); document.body.removeChild(ta); return true; } catch(e) { document.body.removeChild(ta); return false; }
+}
+
+copyNumberBtn.addEventListener('click', async ()=>{
+  const ok = await copyToClipboard(SEND_MONEY_NUMBER);
+  if(ok){
+    showToast('Number copied');
+    const prev = copyNumberBtn.textContent;
+    copyNumberBtn.textContent = 'Copied!';
+    setTimeout(()=> copyNumberBtn.textContent = prev, 1400);
+  } else {
+    showToast('Copy failed — copy manually');
+  }
+});
+
+closePayment.addEventListener('click', ()=> {
+  paymentOverlay.classList.remove('show'); paymentOverlay.setAttribute('aria-hidden','true');
+});
+getLinkBtn.addEventListener('click', ()=> {
+  paymentOverlay.classList.remove('show'); paymentOverlay.setAttribute('aria-hidden','true');
+  formTxn.value=''; formMessage.value='';
+  linkOverlay.classList.add('show'); linkOverlay.setAttribute('aria-hidden','false');
+});
+
+/* Submit -> WhatsApp */
+submitLink.addEventListener('click', ()=> {
+  const item = formItemName.value.trim();
+  const price = formItemPrice.value.trim();
+  const txn = formTxn.value.trim();
+  const msg = formMessage.value.trim();
+  if(!txn){ showToast('Please enter transaction code',1500); return; }
+
+  const lines = [
+    `Customer request for download`,
+    `Store: Clinton Oduor`,
+    `Item: ${item}`,
+    `Price: ${price}`,
+    `Transaction Code: ${txn}`
+  ];
+  if(msg) lines.push(`Message: ${msg}`);
+
+  const text = encodeURIComponent(lines.join('\n'));
+  safeOpen(`https://wa.me/${OWNER_WHATSAPP_INT}?text=${text}`);
+  linkOverlay.classList.remove('show'); linkOverlay.setAttribute('aria-hidden','true');
+  showToast('Opening WhatsApp...');
+});
+closeLink.addEventListener('click', ()=> { linkOverlay.classList.remove('show'); linkOverlay.setAttribute('aria-hidden','true'); });
+
+/* Android Spy submenu */
+document.querySelectorAll('#hiddenOverlay .buy-btn').forEach(btn=>{
+  btn.addEventListener('click', (e)=>{
+    const tool = e.currentTarget.dataset.hidden || 'HiddenTool';
+    openPayment(tool, 250);
+    hiddenOverlay.classList.remove('show'); hiddenOverlay.setAttribute('aria-hidden','true');
+  });
+});
+document.getElementById('closeHidden').addEventListener('click', ()=> { hiddenOverlay.classList.remove('show'); hiddenOverlay.setAttribute('aria-hidden','true'); });
+
+/* TikTok engagements submenu */
+document.querySelectorAll('#tiktokOverlay .buy-btn').forEach(btn=>{
+  btn.addEventListener('click', (e)=>{
+    const eng = e.currentTarget.dataset.eng || 'Engagement';
+    openPayment('TikTok Engagements - ' + eng, 250);
+    tiktokOverlay.classList.remove('show'); tiktokOverlay.setAttribute('aria-hidden','true');
+  });
+});
+document.getElementById('closeTiktok').addEventListener('click', ()=> { tiktokOverlay.classList.remove('show'); tiktokOverlay.setAttribute('aria-hidden','true'); });
+
+/* Help popup */
+helpBtn.addEventListener('click', (ev)=> {
+  ev.stopPropagation();
+  helpPopup.classList.toggle('show');
+  helpPopup.setAttribute('aria-hidden', !helpPopup.classList.contains('show'));
+});
+document.addEventListener('click', (e)=> {
+  if(!helpPopup.contains(e.target) && !helpBtn.contains(e.target)){
+    helpPopup.classList.remove('show'); helpPopup.setAttribute('aria-hidden','true');
+  }
+});
+helpWhatsApp.addEventListener('click', ()=> {
+  const t = encodeURIComponent('Hello, I have a suggestion');
+  safeOpen(`https://wa.me/${OWNER_WHATSAPP_INT}?text=${t}`);
+});
+helpEmail.addEventListener('click', ()=> {
+  window.location.href = `mailto:${OWNER_EMAIL}?subject=Suggestion&body=Hello%2C%20I%20have%20a%20suggestion`;
+});
+
+/* Utils */
+function showToast(text, ms=1400){ toastEl.textContent = text; toastEl.classList.add('show'); clearTimeout(toastEl._t); toastEl._t = setTimeout(()=> toastEl.classList.remove('show'), ms); }
+function safeOpen(url){ const w = window.open(url, '_blank'); if(!w) showToast('Popup blocked — allow pop-ups',2200); }
+
+/* Navigation & init */
+homeBtn.addEventListener('click', ()=> { homeView.style.display = ''; productView.style.display = 'none'; homeBtn.style.display = 'none'; });
+document.addEventListener('keydown', (e)=> { if(e.key === 'Escape'){ document.querySelectorAll('.overlay.show').forEach(o=>o.classList.remove('show')); } });
+
+document.getElementById('year').textContent = new Date().getFullYear();
+buildProducts();
+</script>
+</body>
+</html>
